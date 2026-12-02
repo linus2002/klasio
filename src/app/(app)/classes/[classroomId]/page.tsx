@@ -61,7 +61,7 @@ export default async function StreamPage({ params }: { params: Promise<{ classro
       </header>
 
       <div className="grid gap-6 md:grid-cols-[195px_1fr]">
-        <aside className="hidden content-start gap-4 md:grid">
+        <aside className="grid content-start gap-4 sm:grid-cols-2 md:grid-cols-1">
           {showCode && <ClassCodeCard code={c.joinCode} />}
           <section className="rounded-lg border bg-card p-4">
             <h2 className="text-sm font-medium">Upcoming</h2>

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   Archive,
   Award,
@@ -70,15 +70,18 @@ export type SidebarClass = { id: string; name: string; section: string | null; c
 export function SidebarNav({
   groups,
   classes,
+  moreClasses = false,
   collapsed = false,
   onNavigate,
 }: {
   groups: NavGroup[];
   classes: SidebarClass[];
+  moreClasses?: boolean;
   collapsed?: boolean;
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
+  const view = useSearchParams().get("view");
   const isActive = (href: string) =>
     href === "/dashboard" || href === "/admin" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
 
@@ -121,8 +124,8 @@ export function SidebarNav({
 
       {classesItem && (
         <Section collapsed={collapsed}>
-          <Row item={{ ...classesItem, label: "All classes" }} active={pathname === "/classes"} collapsed={collapsed} onNavigate={onNavigate} />
-          <Row item={{ href: "/classes?view=archived", label: "Archived classes", icon: "classes" }} iconOverride={Archive} active={false} collapsed={collapsed} onNavigate={onNavigate} />
+          <Row item={{ ...classesItem, label: moreClasses ? "Show all classes" : "Classes" }} active={pathname === "/classes" && view !== "archived"} collapsed={collapsed} onNavigate={onNavigate} />
+          <Row item={{ href: "/classes?view=archived", label: "Archived classes", icon: "classes" }} iconOverride={Archive} active={pathname === "/classes" && view === "archived"} collapsed={collapsed} onNavigate={onNavigate} />
         </Section>
       )}
 

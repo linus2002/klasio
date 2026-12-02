@@ -8,6 +8,9 @@ import { AppShell } from "@/components/shell/app-shell";
 import { RealtimeProvider } from "@/hooks/use-realtime";
 import { VerifyEmailBanner } from "@/components/shell/banners";
 import { OfflineBanner, ServiceWorkerRegistrar } from "@/components/app/offline";
+import { mailboxEnabled } from "@/server/dev-mailbox";
+
+const SIDEBAR_LIMIT = 40;
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const viewer = await requireViewer();
@@ -22,7 +25,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           },
           select: { role: true, classroom: { select: { id: true, name: true, section: true, coverColor: true } } },
           orderBy: { classroom: { name: "asc" } },
-          take: 40,
+          take: SIDEBAR_LIMIT + 1,
         })
       : [],
   ]);
@@ -34,7 +37,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     aiStudent: viewer.policy.aiStudentAssistant,
     aiTeacher: viewer.policy.aiTeacherAssistant,
   });
-  const classes = memberships.map((m) => ({
+  const moreClasses = memberships.length > SIDEBAR_LIMIT;
+  const classes = memberships.slice(0, SIDEBAR_LIMIT).map((m) => ({
     id: m.classroom.id,
     name: m.classroom.name,
     section: m.classroom.section,
@@ -59,10 +63,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         classes={classes}
         theme={theme}
         canCreateClass={viewer.can("classrooms.create")}
+        // Class codes enrol students only: offer "Join class" to students and to people with no role yet.
+        canJoinClass={viewer.roles.length === 0 || viewer.roles.every((r) => r === "STUDENT")}
+        moreClasses={moreClasses}
         banners={
           <>
             <OfflineBanner />
-            {!viewer.user.emailVerifiedAt && <VerifyEmailBanner email={viewer.user.email} />}
+            {!viewer.user.emailVerifiedAt && <VerifyEmailBanner email={viewer.user.email} mailbox={await mailboxEnabled()} />}
             {viewer.institution?.isDemo && (
               <div className="border-b bg-muted/50 px-5 py-1.5 text-xs text-muted-foreground no-print">
                 Demonstration data — {viewer.institution.name} was created by the seed script and is not a real institution.

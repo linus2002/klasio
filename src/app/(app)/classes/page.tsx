@@ -15,14 +15,16 @@ export default async function ClassesPage({ searchParams }: { searchParams: Prom
   const viewer = await requireInstitutionViewer();
   const { view, join, create } = await searchParams;
   const canOversee = viewer.can("classrooms.oversee");
+  // Class codes enrol students, so only students (or people with no role yet) are offered "Join class".
+  const canJoin = viewer.roles.length === 0 || viewer.roles.every((r) => r === "STUDENT");
   const tab = view === "archived" ? "archived" : view === "all" && canOversee ? "all" : "active";
   const [classes, options] = await Promise.all([
     listClassrooms(viewer, { archived: tab === "archived", all: tab === "all" }),
     viewer.can("classrooms.create") ? academicOptions(viewer.institution.id) : null,
   ]);
   const tabs = [
-    { key: "active", label: "Active", href: "/classes" },
-    ...(canOversee ? [{ key: "all", label: "All classes", href: "/classes?view=all" }] : []),
+    { key: "active", label: "My classes", href: "/classes" },
+    ...(canOversee ? [{ key: "all", label: "All school classes", href: "/classes?view=all" }] : []),
     { key: "archived", label: "Archived", href: "/classes?view=archived" },
   ];
   return (
@@ -32,7 +34,7 @@ export default async function ClassesPage({ searchParams }: { searchParams: Prom
         description={tab === "all" ? `Every class at ${viewer.institution.name}.` : "Classes you teach or are enrolled in."}
         actions={
           <>
-            <JoinClassDialog key={`join-${join ?? ""}`} defaultOpen={join === "1"} />
+            {canJoin && <JoinClassDialog key={`join-${join ?? ""}`} defaultOpen={join === "1"} />}
             {options && <CreateClassDialog key={`create-${create ?? ""}`} options={options} defaultOpen={create === "1"} />}
           </>
         }
@@ -57,10 +59,12 @@ export default async function ClassesPage({ searchParams }: { searchParams: Prom
             tab === "archived"
               ? "Archived classes appear here. Archiving keeps all work and grades, but stops new activity."
               : options
-                ? "Create your first class, or join one with a class code."
-                : "Join a class with the code your teacher shared."
+                ? "Create your first class."
+                : canJoin
+                  ? "Join a class with the code your teacher shared."
+                  : "Classes you're added to will appear here."
           }
-          action={tab !== "archived" ? options ? <CreateClassDialog options={options} /> : <JoinClassDialog variant="default" /> : undefined}
+          action={tab !== "archived" ? (options ? <CreateClassDialog options={options} /> : canJoin ? <JoinClassDialog variant="default" /> : undefined) : undefined}
         />
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18.5rem),1fr))] gap-6">

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { db } from "@/server/db";
+import { mailboxEnabled } from "@/server/dev-mailbox";
 import { RichText } from "@/components/app/rich-text";
 import { Pill } from "@/components/app/status-badge";
 import { Logo } from "@/components/app/logo";
@@ -16,7 +17,7 @@ export const dynamic = "force-dynamic";
  * flows locally. Returns 404 in production.
  */
 export default async function MailboxPage({ searchParams }: { searchParams: Promise<{ to?: string; id?: string }> }) {
-  if (process.env.NODE_ENV === "production") notFound();
+  if (!(await mailboxEnabled())) notFound();
   const { to, id } = await searchParams;
   const mails = await db.emailOutbox.findMany({
     where: to ? { to: { contains: to, mode: "insensitive" } } : {},
@@ -29,7 +30,7 @@ export default async function MailboxPage({ searchParams }: { searchParams: Prom
       <header className="mb-4 flex flex-wrap items-center gap-3">
         <Logo />
         <h1 className="text-lg font-semibold">Development mailbox</h1>
-        <Pill tone="warning">Not available in production</Pill>
+        <Pill tone="warning">Local only — not available on real deployments</Pill>
         <form className="ml-auto flex gap-2">
           <label htmlFor="to" className="sr-only">
             Filter by recipient

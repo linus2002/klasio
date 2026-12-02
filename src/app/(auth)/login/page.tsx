@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { getViewer } from "@/server/authz/viewer";
+import { mailboxEnabled } from "@/server/dev-mailbox";
 import { LoginForm } from "@/features/auth/components/auth-forms";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -9,6 +10,7 @@ export const metadata: Metadata = { title: "Sign in" };
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; reset?: string }> }) {
   const { next, reset } = await searchParams;
   if (await getViewer()) redirect(next?.startsWith("/") ? next : "/dashboard");
+  const local = await mailboxEnabled();
   return (
     <>
       <h1 className="text-2xl font-semibold">Welcome back</h1>
@@ -25,9 +27,14 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           Create an account
         </Link>
       </p>
-      {process.env.NODE_ENV === "development" && (
+      {local && (
         <p className="mt-6 rounded-lg border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-          Development: seeded demo accounts use the password <code>Demo12345!</code> — see README for the list.
+          Local setup: seeded demo accounts use the password <code>Demo12345!</code> (see the README). Emails such as verification and password
+          reset are delivered to the{" "}
+          <Link href="/dev/mailbox" className="text-primary hover:underline">
+            local mailbox
+          </Link>
+          .
         </p>
       )}
     </>

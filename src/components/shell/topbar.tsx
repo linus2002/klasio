@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { Bell, Check, ChevronRight, ChevronsUpDown, LogOut, Menu, Moon, Plus, Search, Settings, Sun, User, Monitor } from "lucide-react";
+import { Bell, Building2, Check, ChevronRight, ChevronsUpDown, LogOut, Menu, Moon, Plus, Search, Settings, Sun, User, Monitor } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { Confirm } from "@/components/app/confirm";
 import { UserAvatar } from "@/components/app/user-avatar";
 import { Logo } from "@/components/app/logo";
 import { useRealtime } from "@/hooks/use-realtime";
@@ -25,7 +26,8 @@ import { cn } from "@/lib/utils";
 import type { NavGroup } from "@/config/navigation";
 import type { ThemeName } from "@/config/appearance";
 import { SidebarNav, type SidebarClass } from "./sidebar";
-import { clearOfflineData } from "@/components/app/offline";
+import { startNavigationProgress, useCurrentClass } from "./current-class";
+import { clearOfflineData, unsyncedDraftCount } from "@/components/app/offline";
 import { logoutAction, switchInstitutionAction } from "@/features/auth/actions";
 import { setThemeAction } from "@/features/settings/appearance-actions";
 import {
@@ -34,21 +36,33 @@ import {
   recentNotificationsAction,
 } from "@/features/notifications/actions";
 
+type Institution = { id: string; name: string };
 type Props = {
   user: { id: string; name: string; email: string };
   roleLabel: string | null;
-  institutions: { id: string; name: string }[];
+  institutions: Institution[];
   activeInstitutionId: string | null;
   unread: number;
   groups: NavGroup[];
   classes: SidebarClass[];
+  moreClasses: boolean;
   theme: ThemeName;
   canCreateClass: boolean;
+  canJoinClass: boolean;
   onToggleSidebar: () => void;
 };
 
+/** Navigate from code (menus, forms) and start the top progress bar. */
+function useGo() {
+  const router = useRouter();
+  return (href: string) => {
+    startNavigationProgress();
+    router.push(href);
+  };
+}
+
 /**
- * Top app bar in the classroom-app style: menu toggle + product name, a
+ * Top app bar in the classroom-app style: menu toggle + product logo, a
  * breadcrumb to the current class, and actions (search, create/join,
  * notifications, account) on the right.
  */
@@ -56,7 +70,9 @@ export function Topbar(props: Props) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();
   const classId = pathname.match(/^\/classes\/([^/]+)/)?.[1];
-  const current = classId ? props.classes.find((c) => c.id === classId) : undefined;
+  const registered = useCurrentClass();
+  const fromDrawer = classId ? props.classes.find((c) => c.id === classId) : undefined;
+  const current = classId ? (registered?.id === classId ? registered : fromDrawer) : undefined;
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center gap-1 border-b bg-background px-2 sm:px-3">
       <Button
@@ -73,7 +89,7 @@ export function Topbar(props: Props) {
           <SheetTitle className="flex h-16 items-center border-b px-6">
             <Logo />
           </SheetTitle>
-          <SidebarNav groups={props.groups} classes={props.classes} onNavigate={() => setMobileOpen(false)} />
+          <SidebarNav groups={props.groups} classes={props.classes} moreClasses={props.moreClasses} onNavigate={() => setMobileOpen(false)} />
         </SheetContent>
       </Sheet>
       <Link href="/dashboard" className={cn("ml-1 shrink-0 rounded-md", current && "hidden sm:block")} aria-label="Klasio home">
@@ -91,32 +107,33 @@ export function Topbar(props: Props) {
 
       <div className="ml-auto flex items-center gap-0.5">
         <SearchBox />
-        <CreateMenu canCreate={props.canCreateClass} />
+        <CreateMenu canCreate={props.canCreateClass} canJoin={props.canJoinClass} />
         {props.institutions.length > 1 && <InstitutionSwitcher institutions={props.institutions} activeId={props.activeInstitutionId} />}
         <NotificationBell initialUnread={props.unread} />
-        <UserMenu user={props.user} roleLabel={props.roleLabel} theme={props.theme} />
+        <UserMenu user={props.user} roleLabel={props.roleLabel} theme={props.theme} institutions={props.institutions} activeInstitutionId={props.activeInstitutionId} />
       </div>
     </header>
   );
 }
 
-function CreateMenu({ canCreate }: { canCreate: boolean }) {
-  const router = useRouter();
+function CreateMenu({ canCreate, canJoin }: { canCreate: boolean; canJoin: boolean }) {
+  const go = useGo();
+  if (!canCreate && !canJoin) return null;
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-lg" className="rounded-full" aria-label="Create or join a class" />}>
+      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-lg" className="rounded-full" aria-label={canCreate ? "Create or join a class" : "Join a class"} />}>
         <Plus className="size-6" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-44">
-        <DropdownMenuItem onClick={() => router.push("/classes?join=1")}>Join class</DropdownMenuItem>
-        {canCreate && <DropdownMenuItem onClick={() => router.push("/classes?create=1")}>Create class</DropdownMenuItem>}
+        {canJoin && <DropdownMenuItem onClick={() => go("/classes?join=1")}>Join class</DropdownMenuItem>}
+        {canCreate && <DropdownMenuItem onClick={() => go("/classes?create=1")}>Create class</DropdownMenuItem>}
       </DropdownMenuContent>
     </DropdownMenu>
   );
 }
 
 function SearchBox() {
-  const router = useRouter();
+  const go = useGo();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   useEffect(() => {
@@ -145,7 +162,7 @@ function SearchBox() {
       className="relative w-[min(60vw,22rem)]"
       onSubmit={(e) => {
         e.preventDefault();
-        if (q.trim()) router.push(`/search?q=${encodeURIComponent(q.trim())}`);
+        if (q.trim()) go(`/search?q=${encodeURIComponent(q.trim())}`);
       }}
     >
       <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
@@ -165,9 +182,24 @@ function SearchBox() {
   );
 }
 
-function InstitutionSwitcher({ institutions, activeId }: { institutions: { id: string; name: string }[]; activeId: string | null }) {
+function useSwitchInstitution() {
   const router = useRouter();
   const [pending, start] = useTransition();
+  const switchTo = (id: string) =>
+    start(async () => {
+      startNavigationProgress();
+      const res = await switchInstitutionAction({ institutionId: id });
+      if (res.ok) {
+        router.push("/dashboard");
+        router.refresh();
+      } else toast.error(res.error);
+    });
+  return { switchTo, pending };
+}
+
+/** Wide screens: dedicated switcher. Phones use the same list inside the account menu. */
+function InstitutionSwitcher({ institutions, activeId }: { institutions: Institution[]; activeId: string | null }) {
+  const { switchTo, pending } = useSwitchInstitution();
   const active = institutions.find((i) => i.id === activeId);
   return (
     <DropdownMenu>
@@ -179,18 +211,7 @@ function InstitutionSwitcher({ institutions, activeId }: { institutions: { id: s
         <DropdownMenuGroup>
           <DropdownMenuLabel>Switch institution</DropdownMenuLabel>
           {institutions.map((i) => (
-            <DropdownMenuItem
-              key={i.id}
-              onClick={() =>
-                start(async () => {
-                  const res = await switchInstitutionAction({ institutionId: i.id });
-                  if (res.ok) {
-                    router.push("/dashboard");
-                    router.refresh();
-                  } else toast.error(res.error);
-                })
-              }
-            >
+            <DropdownMenuItem key={i.id} onClick={() => switchTo(i.id)}>
               <span className="truncate">{i.name}</span>
               {i.id === activeId && <Check className="ml-auto" />}
             </DropdownMenuItem>
@@ -207,7 +228,7 @@ function NotificationBell({ initialUnread }: { initialUnread: number }) {
   const [unread, setUnread] = useState(initialUnread);
   const [items, setItems] = useState<NotificationItem[] | null>(null);
   const [open, setOpen] = useState(false);
-  const router = useRouter();
+  const go = useGo();
 
   useRealtime((e) => {
     if (e.type === "notification" && typeof e.unread === "number") {
@@ -267,7 +288,7 @@ function NotificationBell({ initialUnread }: { initialUnread: number }) {
                     const res = await markNotificationReadAction({ id: n.id });
                     if (res.ok) setUnread(res.data);
                   }
-                  if (n.link) router.push(n.link);
+                  if (n.link) go(n.link);
                 }}
               >
                 <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", n.readAt ? "bg-transparent" : "bg-primary")} aria-hidden />
@@ -290,12 +311,31 @@ function NotificationBell({ initialUnread }: { initialUnread: number }) {
   );
 }
 
-function UserMenu({ user, roleLabel, theme }: { user: Props["user"]; roleLabel: string | null; theme: ThemeName }) {
+function UserMenu({
+  user,
+  roleLabel,
+  theme,
+  institutions,
+  activeInstitutionId,
+}: {
+  user: Props["user"];
+  roleLabel: string | null;
+  theme: ThemeName;
+  institutions: Institution[];
+  activeInstitutionId: string | null;
+}) {
   const router = useRouter();
+  const go = useGo();
+  const { switchTo } = useSwitchInstitution();
+  const [pendingDrafts, setPendingDrafts] = useState(0);
   const choose = async (t: ThemeName) => {
     document.documentElement.dataset.theme = t;
     await setThemeAction({ theme: t });
     router.refresh();
+  };
+  const signOut = async () => {
+    await clearOfflineData();
+    await logoutAction();
   };
   const themes: { value: ThemeName; label: string; icon: typeof Sun }[] = [
     { value: "default", label: "Default", icon: Monitor },
@@ -303,45 +343,70 @@ function UserMenu({ user, roleLabel, theme }: { user: Props["user"]; roleLabel: 
     { value: "dark", label: "Dark", icon: Moon },
   ];
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-lg" className="ml-1 rounded-full" aria-label="Account menu" />}>
-        <UserAvatar name={user.name} id={user.id} size="sm" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-64">
-        <DropdownMenuGroup>
-          <DropdownMenuLabel className="font-normal">
-            <p className="truncate text-sm font-medium text-foreground">{user.name}</p>
-            <p className="truncate text-xs text-muted-foreground">{user.email}</p>
-            {roleLabel && <p className="mt-0.5 text-xs text-muted-foreground">{roleLabel}</p>}
-          </DropdownMenuLabel>
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={() => router.push("/settings")}>
-          <User /> Profile and account
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => router.push("/settings/notifications")}>
-          <Settings /> Notification settings
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuGroup>
-          <DropdownMenuLabel className="text-xs text-muted-foreground">Appearance</DropdownMenuLabel>
-          {themes.map((t) => (
-            <DropdownMenuItem key={t.value} onClick={() => choose(t.value)}>
-              <t.icon /> {t.label}
-              {theme === t.value && <Check className="ml-auto" />}
+    <Confirm
+      title="Sign out and discard unsaved drafts?"
+      description={`${pendingDrafts === 1 ? "One draft" : `${pendingDrafts} drafts`} on this device haven't reached the server yet (usually because you're offline). Signing out removes them from this device. Reconnect and open the assignment to sync first, or sign out anyway.`}
+      confirmLabel="Sign out anyway"
+      onConfirm={signOut}
+      trigger={(openConfirm) => (
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<Button variant="ghost" size="icon-lg" className="ml-1 rounded-full" aria-label="Account menu" />}>
+            <UserAvatar name={user.name} id={user.id} size="sm" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-64">
+            <DropdownMenuGroup>
+              <DropdownMenuLabel className="font-normal">
+                <p className="truncate text-sm font-medium text-foreground">{user.name}</p>
+                <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+                {roleLabel && <p className="mt-0.5 text-xs text-muted-foreground">{roleLabel}</p>}
+              </DropdownMenuLabel>
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => go("/settings")}>
+              <User /> Profile and account
             </DropdownMenuItem>
-          ))}
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          onClick={async () => {
-            await clearOfflineData();
-            await logoutAction();
-          }}
-        >
-          <LogOut /> Sign out
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+            <DropdownMenuItem onClick={() => go("/settings/notifications")}>
+              <Settings /> Notification settings
+            </DropdownMenuItem>
+            {institutions.length > 1 && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel className="text-xs text-muted-foreground">Institution</DropdownMenuLabel>
+                  {institutions.map((i) => (
+                    <DropdownMenuItem key={i.id} onClick={() => i.id !== activeInstitutionId && switchTo(i.id)}>
+                      <Building2 /> <span className="truncate">{i.name}</span>
+                      {i.id === activeInstitutionId && <Check className="ml-auto" />}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuGroup>
+              </>
+            )}
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              <DropdownMenuLabel className="text-xs text-muted-foreground">Appearance</DropdownMenuLabel>
+              {themes.map((t) => (
+                <DropdownMenuItem key={t.value} onClick={() => choose(t.value)}>
+                  <t.icon /> {t.label}
+                  {theme === t.value && <Check className="ml-auto" />}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onClick={async () => {
+                const n = unsyncedDraftCount();
+                if (n > 0) {
+                  setPendingDrafts(n);
+                  openConfirm();
+                } else await signOut();
+              }}
+            >
+              <LogOut /> Sign out
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+    />
   );
 }

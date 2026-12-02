@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { db } from "@/server/db";
 import { requireViewer } from "@/server/authz/viewer";
@@ -9,6 +10,8 @@ import { BarChart, LineChart } from "@/components/app/charts";
 import { Pill } from "@/components/app/status-badge";
 import { formatDate, humanize, percent, relativeTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+
+export const metadata: Metadata = { title: "Insights" };
 
 export default async function ClassInsightsPage({ params }: { params: Promise<{ classroomId: string }> }) {
   const { classroomId } = await params;

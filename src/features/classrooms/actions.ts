@@ -232,6 +232,21 @@ async function joinClassroom(viewerId: string, classroom: { id: string; institut
   if (existing?.status === "ACTIVE") return classroom.id;
   if (existing && existing.role !== "STUDENT") throw new AppError("You're already part of this class's teaching team.");
   if (existing?.status === "REMOVED") throw new AppError("You were removed from this class. Ask your teacher to invite you again.", "FORBIDDEN");
+  // Class codes and invite links enrol students only. Staff and guardians must
+  // not silently gain a student role in the school.
+  const otherRoles = await db.institutionMembership.findMany({
+    where: { userId: viewerId, institutionId: classroom.institutionId, status: "ACTIVE", role: { not: "STUDENT" } },
+    select: { role: true },
+  });
+  if (otherRoles.length) {
+    const isParent = otherRoles.every((r) => r.role === "PARENT");
+    throw new AppError(
+      isParent
+        ? "Class codes are for students. Guardians see their child's classes automatically in the parent portal."
+        : "Class codes are for students. Ask the class owner to invite you as a co-teacher or teaching assistant instead.",
+      "FORBIDDEN",
+    );
+  }
   await db.$transaction(async (tx) => {
     await ensureMembership(viewerId, classroom.institutionId, "STUDENT", tx);
     await upsertClassMember(classroom.id, viewerId, "STUDENT", tx);

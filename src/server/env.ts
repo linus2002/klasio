@@ -28,6 +28,8 @@ const schema = z.object({
   ANTHROPIC_API_KEY: z.string().optional().transform((v) => v || undefined),
   AI_MODEL: z.string().default("claude-opus-5-5"),
   CRON_SECRET: z.string().optional().transform((v) => v || undefined),
+  /** Allow /dev/mailbox on localhost when running a production build without SMTP. */
+  LOCAL_MAILBOX: z.preprocess((v) => v === "true" || v === "1", z.boolean()).default(false),
   GOOGLE_CLIENT_ID: z.string().optional().transform((v) => v || undefined),
   GOOGLE_CLIENT_SECRET: z.string().optional().transform((v) => v || undefined),
   MICROSOFT_CLIENT_ID: z.string().optional().transform((v) => v || undefined),

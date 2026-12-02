@@ -1,7 +1,19 @@
-import { requireViewer } from "@/server/authz/viewer";
-import { requireClassroomPage } from "@/server/authz/classroom";
+import type { Metadata } from "next";
+import { getViewer, requireViewer } from "@/server/authz/viewer";
+import { getClassroomAccess, requireClassroomPage } from "@/server/authz/classroom";
+import { SetCurrentClass } from "@/components/shell/current-class";
 import { coverClass } from "@/config/cover";
 import { ClassTabs } from "@/features/classrooms/components/class-tabs";
+
+/** Browser tab titles carry the class name: "Classwork · General Biology 1 · Klasio". */
+export async function generateMetadata({ params }: { params: Promise<{ classroomId: string }> }): Promise<Metadata> {
+  const { classroomId } = await params;
+  const viewer = await getViewer();
+  const access = viewer ? await getClassroomAccess(viewer, classroomId) : null;
+  if (!access) return {};
+  const name = access.classroom.name;
+  return { title: { absolute: `${name} · Klasio`, template: `%s · ${name} · Klasio` } };
+}
 
 /**
  * Class shell in the classroom-app layout: section tabs centred in a bar
@@ -25,6 +37,7 @@ export default async function ClassroomLayout({ children, params }: { children: 
   ];
   return (
     <div className="-mt-6">
+      <SetCurrentClass id={c.id} name={c.name} section={c.section} />
       <div className="sticky top-16 z-10 -mx-4 border-b bg-background sm:-mx-6 lg:-mx-8">
         <ClassTabs tabs={tabs} accent={coverClass(c.coverColor)} />
       </div>

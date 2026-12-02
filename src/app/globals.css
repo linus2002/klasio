@@ -115,7 +115,11 @@
 
 /* Light: white sidebar */
 [data-theme="light"] {
-  --sidebar: oklch(1 0 0);
+  --background: oklch(0.985 0.002 260);
+  --surface: oklch(0.97 0.002 260);
+  --muted: oklch(0.955 0.002 260);
+  --primary-soft: oklch(0.95 0.004 260);
+  --sidebar: oklch(0.985 0.002 260);
   --sidebar-foreground: oklch(0.3 0.01 260);
   --sidebar-muted: oklch(0.55 0.01 260);
   --sidebar-primary: oklch(0.3 0.01 260);

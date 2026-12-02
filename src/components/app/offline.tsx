@@ -92,6 +92,26 @@ export function SaveOffline({ url, title, page }: { url: string; title: string; 
   );
 }
 
+/**
+ * Number of assignment drafts stored on this device that haven't synced yet.
+ * Draft entries ("klasio:draft:<classwork>:<user>") carry `dirty: true` until
+ * the server confirms the save.
+ */
+export function unsyncedDraftCount(): number {
+  try {
+    return Object.keys(localStorage).filter((k) => {
+      if (!k.startsWith("klasio:draft:")) return false;
+      try {
+        return (JSON.parse(localStorage.getItem(k) ?? "{}") as { dirty?: boolean }).dirty === true;
+      } catch {
+        return false;
+      }
+    }).length;
+  } catch {
+    return 0;
+  }
+}
+
 /** Clear offline caches and indexes — called on sign-out so data doesn't linger on shared devices. */
 export async function clearOfflineData() {
   try {

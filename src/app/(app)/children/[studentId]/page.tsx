@@ -192,7 +192,7 @@ export default async function ChildPage({ params }: { params: Promise<{ studentI
                       <span className="block truncate text-xs text-muted-foreground">{t.classes.join(", ")}</span>
                     </span>
                     {messagingAllowed ? (
-                      <Link href={`/messages/new?to=${t.id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                      <Link href={`/messages?to=${t.id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
                         <MessageSquare /> Message
                       </Link>
                     ) : null}
