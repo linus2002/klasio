@@ -45,7 +45,7 @@ export default async function GradePage({ params }: { params: Promise<{ classroo
         rubric={cw.rubric ? { id: cw.rubric.id, title: cw.rubric.title, criteria: cw.rubric.criteria.map((c) => ({ id: c.id, title: c.title, description: c.description, levels: c.levels })) } : null}
         prevId={students[idx - 1]?.id ?? null}
         nextId={students[idx + 1]?.id ?? null}
-        canReturn={access.can.grade}
+        canReturn={access.isTeacher || access.isOverseer}
       />
       {cw.type !== "OFFLINE" && (
         <div className="mt-6 max-w-3xl">

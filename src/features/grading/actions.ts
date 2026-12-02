@@ -37,7 +37,13 @@ async function gradingContext(classworkId: string, studentId: string) {
 function checkGrade(grade: number | null | undefined, max: number | null) {
   if (grade === null || grade === undefined) return;
   if (max === null) throw new AppError("This item is ungraded.");
-  if (grade < 0 || grade > max * 2) throw new AppError(`Enter a grade between 0 and ${max}.`);
+  // Up to double the points is allowed for extra credit (same rule as the gradebook).
+  if (grade < 0 || grade > max * 2) throw new AppError(`Grades can be from 0 to ${max * 2} (double the points, to allow extra credit).`);
+}
+
+/** Returning grades releases them to students and families: teachers (and overseers) only, as in the gradebook. */
+function assertCanReturn(access: { isTeacher: boolean; isOverseer: boolean }) {
+  if (!access.isTeacher && !access.isOverseer) throw forbidden("Only teachers can return grades to students.");
 }
 
 async function returnOne(params: { viewerId: string; viewerName: string; cw: { id: string; title: string; classroomId: string; maxPoints: number | null }; institutionId: string; notifyGuardians: boolean; studentId: string }) {
@@ -94,6 +100,7 @@ export const setDraftGradeAction = defineAction(draftGradeSchema, async ({ class
 
 export const saveGradeAction = defineAction(gradeFormSchema, async (input) => {
   const { viewer, cw, access } = await gradingContext(input.classworkId, input.studentId);
+  if (input.intent === "return") assertCanReturn(access);
   const sub = await ensureSubmission(cw.id, input.studentId);
   let grade = input.grade ?? null;
 
@@ -148,6 +155,7 @@ export const saveGradeAction = defineAction(gradeFormSchema, async (input) => {
 export const returnManyAction = defineAction(returnManySchema, async ({ classworkId, studentIds }) => {
   const viewer = await actionViewer();
   const { cw, access } = await loadClasswork(viewer, classworkId, "grade");
+  assertCanReturn(access);
   let count = 0;
   for (const studentId of Array.from(new Set(studentIds))) {
     const ok_ = await returnOne({ viewerId: viewer.user.id, viewerName: viewer.user.name, cw, institutionId: access.classroom.institutionId, notifyGuardians: access.settings.notifyGuardians, studentId });

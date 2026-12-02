@@ -142,7 +142,7 @@ export default async function ClassworkDetailPage({ params }: { params: Promise<
         )}
 
         {workList && (
-          <StudentWorkList classworkId={cw.id} classroomId={classroomId} rows={workList.rows} counts={workList.counts} maxPoints={cw.maxPoints} offline={cw.type === "OFFLINE"} />
+          <StudentWorkList classworkId={cw.id} classroomId={classroomId} rows={workList.rows} counts={workList.counts} maxPoints={cw.maxPoints} offline={cw.type === "OFFLINE"} canReturn={access.isTeacher || access.isOverseer} />
         )}
         {access.can.staff && peers && <PeerTracking reviews={peers.all} />}
 

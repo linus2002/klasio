@@ -19,6 +19,7 @@ export function StudentWorkList({
   counts,
   maxPoints,
   offline,
+  canReturn = false,
 }: {
   classworkId: string;
   classroomId: string;
@@ -26,6 +27,8 @@ export function StudentWorkList({
   counts: { assigned: number; turnedIn: number; missing: number; returned: number };
   maxPoints: number | null;
   offline: boolean;
+  /** Teaching assistants can enter draft grades but only teachers return them. */
+  canReturn?: boolean;
 }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [filter, setFilter] = useState<"all" | "turned_in" | "missing" | "not_returned">("all");
@@ -75,9 +78,11 @@ export function StudentWorkList({
         ))}
         <div className="ml-auto flex items-center gap-2">
           {selected.size > 0 && <span className="text-xs text-muted-foreground">{selected.size} selected</span>}
-          <Button size="sm" disabled={selected.size === 0 || ret.pending} onClick={() => ret.run({ classworkId, studentIds: [...selected] })}>
-            Return
-          </Button>
+          {canReturn && (
+            <Button size="sm" disabled={selected.size === 0 || ret.pending} onClick={() => ret.run({ classworkId, studentIds: [...selected] })}>
+              Return
+            </Button>
+          )}
         </div>
       </div>
       {visible.length === 0 ? (
