@@ -1,0 +1,13 @@
+{
+  "name": "Klasio",
+  "short_name": "Klasio",
+  "description": "Classrooms, records and learning insights in one place.",
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1d4ed8",
+  "icons": [
+    { "src": "/images/logo-mark-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/images/logo-mark.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

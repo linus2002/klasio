@@ -1,0 +1,78 @@
+import { cookies } from "next/headers";
+import { db } from "@/server/db";
+import { requireViewer } from "@/server/authz/viewer";
+import { ROLE_LABELS } from "@/server/authz/permissions";
+import { buildNavigation } from "@/config/navigation";
+import { THEME_COOKIE, parseTheme } from "@/config/appearance";
+import { AppShell } from "@/components/shell/app-shell";
+import { RealtimeProvider } from "@/hooks/use-realtime";
+import { VerifyEmailBanner } from "@/components/shell/banners";
+import { OfflineBanner, ServiceWorkerRegistrar } from "@/components/app/offline";
+
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const viewer = await requireViewer();
+  const [unread, memberships] = await Promise.all([
+    db.notification.count({ where: { userId: viewer.user.id, readAt: null } }),
+    viewer.institution
+      ? db.classroomMember.findMany({
+          where: {
+            userId: viewer.user.id,
+            status: "ACTIVE",
+            classroom: { institutionId: viewer.institution.id, deletedAt: null, archivedAt: null },
+          },
+          select: { role: true, classroom: { select: { id: true, name: true, section: true, coverColor: true } } },
+          orderBy: { classroom: { name: "asc" } },
+          take: 40,
+        })
+      : [],
+  ]);
+  const groups = buildNavigation({
+    roles: viewer.roles,
+    can: viewer.can,
+    isSystemAdmin: viewer.isSystemAdmin,
+    hasInstitution: Boolean(viewer.institution),
+    aiStudent: viewer.policy.aiStudentAssistant,
+    aiTeacher: viewer.policy.aiTeacherAssistant,
+  });
+  const classes = memberships.map((m) => ({
+    id: m.classroom.id,
+    name: m.classroom.name,
+    section: m.classroom.section,
+    color: m.classroom.coverColor,
+    role: m.role === "STUDENT" ? ("enrolled" as const) : ("teaching" as const),
+  }));
+  const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
+
+  return (
+    <RealtimeProvider>
+      <a href="#main" className="skip-link">
+        Skip to content
+      </a>
+      <ServiceWorkerRegistrar />
+      <AppShell
+        user={{ id: viewer.user.id, name: viewer.user.name, email: viewer.user.email }}
+        roleLabel={viewer.primaryRole ? ROLE_LABELS[viewer.primaryRole] : viewer.isSystemAdmin ? "System administrator" : null}
+        institutions={viewer.institutions.map((i) => ({ id: i.id, name: i.name }))}
+        activeInstitutionId={viewer.institution?.id ?? null}
+        unread={unread}
+        groups={groups}
+        classes={classes}
+        theme={theme}
+        canCreateClass={viewer.can("classrooms.create")}
+        banners={
+          <>
+            <OfflineBanner />
+            {!viewer.user.emailVerifiedAt && <VerifyEmailBanner email={viewer.user.email} />}
+            {viewer.institution?.isDemo && (
+              <div className="border-b bg-muted/50 px-5 py-1.5 text-xs text-muted-foreground no-print">
+                Demonstration data — {viewer.institution.name} was created by the seed script and is not a real institution.
+              </div>
+            )}
+          </>
+        }
+      >
+        {children}
+      </AppShell>
+    </RealtimeProvider>
+  );
+}

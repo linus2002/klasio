@@ -1,36 +1,70 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Klasio
 
-## Getting Started
+A learning management system for schools and universities: classrooms, classwork, quizzes and exams, gradebook, attendance, messaging, calendar, a resource library, learning analytics, AI-assisted teaching and learning, a parent portal, and institution administration.
 
-First, run the development server:
+* Architecture and conventions: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+* What's done, in progress, or needs configuration: [docs/IMPLEMENTATION_CHECKLIST.md](docs/IMPLEMENTATION_CHECKLIST.md)
+* Deployment: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) · Integrations: [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md) · Security and privacy: [docs/SECURITY.md](docs/SECURITY.md)
+
+## Quick start (local development)
+
+Requirements: Node.js 20+ (tested on 24) and npm. Docker is **not** required — a real PostgreSQL server runs from npm via `embedded-postgres`.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env          # then fill AUTH_SECRET and APP_ENCRYPTION_KEY (see below)
+npm run db:start              # terminal 1: PostgreSQL 18 on localhost:54341 (data in .data/)
+npx prisma migrate dev        # terminal 2: create tables
+npm run db:seed               # optional demonstration data
+npm run dev                   # http://localhost:3456 (development mode: slower, recompiles on edits)
+npm run local                 # http://localhost:3456 (optimised production build: fast)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Generate secrets:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Without SMTP settings, outgoing emails (verification, password reset, invitations) are stored and readable at **/dev/mailbox** in development.
 
-## Learn More
+### Demo accounts
 
-To learn more about Next.js, take a look at the following resources:
+`npm run db:seed` creates *Northfield Academy (demo)*. All accounts use the password **`Demo12345!`** and the reserved `@demo.klasio.test` domain:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Account | Role |
+|---|---|
+| sysadmin@demo.klasio.test | Platform system administrator |
+| admin@demo.klasio.test | Institution administrator |
+| registrar@demo.klasio.test | Registrar |
+| teacher@demo.klasio.test | Teacher (General Biology 1) |
+| teacher2@demo.klasio.test | Teacher (Pre-calculus) |
+| ta@demo.klasio.test | Teaching assistant |
+| student@demo.klasio.test … student10@ | Students (student4 is a struggling-student scenario) |
+| parent@demo.klasio.test | Guardian of student@ |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Demo rows are flagged `isDemo` and shown with a banner. Remove them with `npm run db:purge-demo`.
 
-## Deploy on Vercel
+## Scripts
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Script | Purpose |
+|---|---|
+| `npm run dev` | Development server on port 3456 (hot reload, slower page loads) |
+| `npm run local` | Build and run the fast production server on port 3456 |
+| `npm run build` / `npm start` | Production build / server |
+| `npm run typecheck` · `npm run lint` · `npm test` | Static checks and unit tests (Vitest) |
+| `npm run db:start` | Local PostgreSQL (development only) |
+| `npm run db:migrate` / `db:deploy` | Create / apply migrations |
+| `npm run db:seed` / `db:purge-demo` | Add / remove demonstration data |
+| `scripts/smoke.sh <email> <paths…>` | Request pages as a demo user and report status codes |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Optional services
+
+| Feature | Configure | Without it |
+|---|---|---|
+| AI assistants | `ANTHROPIC_API_KEY` (model `AI_MODEL`, default `claude-opus-5-5`) | AI features show a "not configured" notice |
+| Email delivery | `SMTP_*`, `EMAIL_FROM` | Emails are logged to `/dev/mailbox` |
+| File storage | `STORAGE_DRIVER=s3` + `S3_*` | Files stored in `./storage` (not suitable for serverless) |
+| Redis | `REDIS_URL` | In-memory rate limiting and real-time fan-out (single instance) |
+| Scheduled jobs | `CRON_SECRET` + a scheduler hitting `/api/cron/tick` | Scheduled posts still publish when a class is opened |
+| Malware scanning | `MALWARE_SCAN_URL` | Uploads are type- and signature-checked but not virus-scanned |
