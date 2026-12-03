@@ -3,8 +3,9 @@ import { Users } from "lucide-react";
 import { db } from "@/server/db";
 import type { Viewer } from "@/server/authz/viewer";
 import { studentAnalytics } from "@/features/analytics/server";
+import { HeroStat, HeroStatGrid } from "@/components/app/hero-stat";
 import { PageHeader } from "@/components/app/page-header";
-import { Panel, Stat, StatGrid } from "@/components/app/stat";
+import { Panel } from "@/components/app/stat";
 import { EmptyState } from "@/components/app/empty-state";
 import { UserAvatar } from "@/components/app/user-avatar";
 import { percent } from "@/lib/format";
@@ -51,12 +52,12 @@ export async function ParentDashboard({ viewer }: { viewer: Viewer & { instituti
                 Full overview
               </Link>
             </div>
-            <StatGrid>
-              <Stat label="Average grade" value={percent(c.a.averagePct)} hint="Returned work" />
-              <Stat label="Attendance, 30 days" value={percent(c.a.attendance.rate30)} />
-              <Stat label="Missing work" value={c.a.missing.length} tone={c.a.missing.length ? "danger" : "default"} />
-              <Stat label="Due this week" value={c.a.upcoming.filter((u) => u.dueAt!.getTime() - Date.now() < 7 * 86400_000).length} />
-            </StatGrid>
+            <HeroStatGrid>
+              <HeroStat tone="blue" art="chart" label="Average grade" value={percent(c.a.averagePct)} description="Based on returned work" href={`/children/${c.student.id}`} cta="Full overview" />
+              <HeroStat tone="sky" art="attendance" label="Attendance" value={percent(c.a.attendance.rate30)} description="Present, late or excused in the last 30 days" />
+              <HeroStat tone="yellow" art="missing" label="Missing work" value={c.a.missing.length} description={c.a.missing.length ? "Past due and not turned in" : "Nothing missing"} />
+              <HeroStat tone="mint" art="calendar" label="Due this week" value={c.a.upcoming.filter((u) => u.dueAt!.getTime() - Date.now() < 7 * 86400_000).length} description="Upcoming assignments and quizzes" />
+            </HeroStatGrid>
             <div className="grid gap-4 lg:grid-cols-2">
               <Panel title="Upcoming deadlines">
                 <WorkList items={c.a.upcoming.slice(0, 5)} empty="Nothing due soon." />

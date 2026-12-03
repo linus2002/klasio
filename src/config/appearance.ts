@@ -27,6 +27,6 @@ export function parseA11y(v: string | undefined): A11yPrefs {
 
 export const THEME_OPTIONS: { value: ThemeName; label: string; description: string }[] = [
   { value: "default", label: "Default", description: "Classroom style: white workspace with blue highlights" },
-  { value: "light", label: "Light", description: "Minimal: soft grey workspace with neutral highlights" },
+  { value: "light", label: "Light", description: "Minimal: all white with neutral grey highlights" },
   { value: "dark", label: "Dark", description: "Deep charcoal surfaces, easy on the eyes" },
 ];

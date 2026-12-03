@@ -71,7 +71,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <OfflineBanner />
             {!viewer.user.emailVerifiedAt && <VerifyEmailBanner email={viewer.user.email} mailbox={await mailboxEnabled()} />}
             {viewer.institution?.isDemo && (
-              <div className="border-b bg-muted/50 px-5 py-1.5 text-xs text-muted-foreground no-print">
+              <div className="border-b border-primary/15 bg-primary-soft px-5 py-1.5 text-xs text-primary no-print">
                 Demonstration data — {viewer.institution.name} was created by the seed script and is not a real institution.
               </div>
             )}

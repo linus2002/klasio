@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { db } from "@/server/db";
 import type { Viewer } from "@/server/authz/viewer";
+import { HeroStat, HeroStatGrid } from "@/components/app/hero-stat";
 import { PageHeader } from "@/components/app/page-header";
-import { Panel, Stat, StatGrid } from "@/components/app/stat";
+import { Panel } from "@/components/app/stat";
 import { BarChart, StackedBar } from "@/components/app/charts";
 import { percent, relativeTime } from "@/lib/format";
 import { greeting } from "./shared";
@@ -54,12 +55,12 @@ export async function AdminDashboard({ viewer }: { viewer: Viewer & { institutio
           ) : undefined
         }
       />
-      <StatGrid className="mb-6">
-        <Stat label="Students" value={count("STUDENT")} href={viewer.can("users.manage") ? "/admin/people?role=STUDENT" : undefined} />
-        <Stat label="Teachers" value={count("TEACHER")} href={viewer.can("users.manage") ? "/admin/people?role=TEACHER" : undefined} />
-        <Stat label="Active classes" value={classes} href="/classes?view=all" />
-        <Stat label="Active users, 7 days" value={activeUsers.length} />
-      </StatGrid>
+      <HeroStatGrid className="mb-6">
+        <HeroStat tone="blue" art="people" label="Students" value={count("STUDENT")} description="Active student accounts" href={viewer.can("users.manage") ? "/admin/people?role=STUDENT" : undefined} cta="Manage" />
+        <HeroStat tone="yellow" art="review" label="Teachers" value={count("TEACHER")} description="Active teaching staff" href={viewer.can("users.manage") ? "/admin/people?role=TEACHER" : undefined} cta="Manage" />
+        <HeroStat tone="sky" art="classes" label="Active classes" value={classes} description="Classes running this term" href="/classes?view=all" cta="View classes" />
+        <HeroStat tone="mint" art="chart" label="Active users" value={activeUsers.length} description="People who signed in during the last 7 days" />
+      </HeroStatGrid>
       <div className="grid gap-4 lg:grid-cols-3">
         <Panel title="Enrollment" className="lg:col-span-1">
           <BarChart

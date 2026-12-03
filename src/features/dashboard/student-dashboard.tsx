@@ -2,8 +2,9 @@ import Link from "next/link";
 import { db } from "@/server/db";
 import type { Viewer } from "@/server/authz/viewer";
 import { studentAnalytics } from "@/features/analytics/server";
+import { HeroStat, HeroStatGrid } from "@/components/app/hero-stat";
 import { PageHeader } from "@/components/app/page-header";
-import { Panel, Stat, StatGrid } from "@/components/app/stat";
+import { Panel } from "@/components/app/stat";
 import { ProgressBar } from "@/components/app/charts";
 import { EmptyState } from "@/components/app/empty-state";
 import { JoinClassDialog } from "@/features/classrooms/components/class-dialogs";
@@ -48,12 +49,12 @@ export async function StudentDashboard({ viewer }: { viewer: Viewer & { institut
   return (
     <>
       <PageHeader title={greeting(viewer.user.name)} description="Here's what needs your attention." />
-      <StatGrid className="mb-6">
-        <Stat label="Due this week" value={a.upcoming.filter((u) => u.dueAt!.getTime() - Date.now() < 7 * 86400_000).length} href="/todo" />
-        <Stat label="Missing" value={a.missing.length} tone={a.missing.length ? "danger" : "default"} href="/todo?tab=missing" />
-        <Stat label="Average grade" value={percent(a.averagePct)} hint="Returned work only" href="/grades" />
-        <Stat label="Attendance, 30 days" value={percent(a.attendance.rate30)} />
-      </StatGrid>
+      <HeroStatGrid className="mb-6">
+        <HeroStat tone="blue" art="calendar" label="Due this week" value={a.upcoming.filter((u) => u.dueAt!.getTime() - Date.now() < 7 * 86400_000).length} description="Assignments and quizzes coming up" href="/todo" cta="Open to-do" />
+        <HeroStat tone="yellow" art="missing" label="Missing" value={a.missing.length} description={a.missing.length ? "Past due and not turned in yet" : "Nothing missing — great work"} href={a.missing.length ? "/todo?tab=missing" : undefined} cta="Catch up" />
+        <HeroStat tone="sky" art="chart" label="Average grade" value={percent(a.averagePct)} description="Based on work your teachers returned" href="/grades" cta="See grades" />
+        <HeroStat tone="mint" art="attendance" label="Attendance" value={percent(a.attendance.rate30)} description="Present, late or excused in the last 30 days" />
+      </HeroStatGrid>
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="grid content-start gap-4 lg:col-span-2">
           <Panel title="Upcoming work" action={<Link href="/todo" className="text-sm text-primary hover:underline">View all</Link>}>

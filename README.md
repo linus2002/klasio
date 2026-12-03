@@ -13,7 +13,7 @@ Requirements: Node.js 20+ (tested on 24) and npm. Docker is **not** required —
 ```bash
 npm install
 cp .env.example .env          # then fill AUTH_SECRET and APP_ENCRYPTION_KEY (see below)
-npm run db:start              # terminal 1: PostgreSQL 18 on localhost:54341 (data in .data/)
+npm run db:start              # terminal 1: PostgreSQL 18 on localhost:54367 (data in .data/)
 npx prisma migrate dev        # terminal 2: create tables
 npm run db:seed               # optional demonstration data
 npm run dev                   # http://localhost:3456 (development mode: slower, recompiles on edits)

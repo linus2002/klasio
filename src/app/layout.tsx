@@ -18,10 +18,10 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
-      { url: "/images/logo-mark-32.png", sizes: "32x32", type: "image/png" },
-      { url: "/images/logo-mark-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/images/klasio-mark-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/images/klasio-mark-192.png", sizes: "192x192", type: "image/png" },
     ],
-    apple: "/images/logo-mark-192.png",
+    apple: "/images/klasio-mark-192.png",
   },
 };
 

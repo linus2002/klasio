@@ -85,7 +85,7 @@ export function Topbar(props: Props) {
         <Menu className="size-5" />
       </Button>
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="left" className="w-80 p-0" showCloseButton={false}>
+        <SheetContent side="left" className="w-72 p-0" showCloseButton={false}>
           <SheetTitle className="flex h-16 items-center border-b px-6">
             <Logo />
           </SheetTitle>

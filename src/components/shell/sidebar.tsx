@@ -97,7 +97,7 @@ export function SidebarNav({
   const classesItem = take("/classes");
 
   return (
-    <nav aria-label="Main" className="flex h-full flex-col overflow-x-hidden overflow-y-auto bg-sidebar pt-2 pb-6 text-sidebar-foreground">
+    <nav aria-label="Main" className="scrollbar-thin flex h-full flex-col overflow-x-hidden overflow-y-auto bg-sidebar pt-1.5 pb-4 text-sidebar-foreground">
       <ul className="grid">
         {primary.map((i) => (
           <Row key={i.href} item={i} active={isActive(i.href)} collapsed={collapsed} onNavigate={onNavigate} />
@@ -147,7 +147,7 @@ export function SidebarNav({
 function Section({ label, collapsed, children }: { label?: string; collapsed: boolean; children: React.ReactNode }) {
   return (
     <div className="mt-2 border-t border-sidebar-border pt-2">
-      {label && !collapsed && <p className="px-6 pt-1 pb-1 text-sm font-medium text-sidebar-muted">{label}</p>}
+      {label && !collapsed && <p className="px-5 pt-1 pb-1 text-[13px] font-medium text-sidebar-muted">{label}</p>}
       <ul className="grid">{children}</ul>
     </div>
   );
@@ -155,8 +155,8 @@ function Section({ label, collapsed, children }: { label?: string; collapsed: bo
 
 const rowClass = (active: boolean, collapsed: boolean) =>
   cn(
-    "flex h-12 items-center gap-4 text-sm transition-colors",
-    collapsed ? "mx-2 justify-center rounded-full px-0" : "mr-3 rounded-r-full pr-4 pl-6",
+    "flex h-10 items-center gap-3.5 text-[13.5px] transition-colors",
+    collapsed ? "mx-2 justify-center rounded-full px-0" : "mr-3 rounded-r-full pr-3 pl-5",
     active ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : "text-sidebar-foreground hover:bg-sidebar-accent/60",
   );
 
@@ -177,7 +177,7 @@ function Row({
   return (
     <li>
       <Link href={item.href} onClick={onNavigate} aria-current={active ? "page" : undefined} title={collapsed ? item.label : undefined} className={rowClass(active, collapsed)}>
-        <Icon className={cn("size-5 shrink-0", active ? "text-sidebar-primary" : "text-sidebar-muted")} aria-hidden />
+        <Icon className={cn("size-[18px] shrink-0", active ? "text-sidebar-primary" : "text-sidebar-muted")} aria-hidden />
         {collapsed ? <span className="sr-only">{item.label}</span> : <span className="truncate">{item.label}</span>}
       </Link>
     </li>
@@ -188,7 +188,7 @@ function ClassRow({ c, active, collapsed, onNavigate }: { c: SidebarClass; activ
   return (
     <li>
       <Link href={`/classes/${c.id}`} onClick={onNavigate} aria-current={active ? "page" : undefined} title={collapsed ? c.name : undefined} className={rowClass(active, collapsed)}>
-        <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-medium text-white", coverClass(c.color))} aria-hidden>
+        <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-medium text-white", coverClass(c.color))} aria-hidden>
           {c.name.charAt(0).toUpperCase()}
         </span>
         {collapsed ? (

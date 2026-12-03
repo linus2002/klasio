@@ -3,8 +3,9 @@ import { BookOpen } from "lucide-react";
 import { db } from "@/server/db";
 import type { Viewer } from "@/server/authz/viewer";
 import { effectiveStatus } from "@/server/work-status";
+import { HeroStat, HeroStatGrid } from "@/components/app/hero-stat";
 import { PageHeader } from "@/components/app/page-header";
-import { Panel, Stat, StatGrid } from "@/components/app/stat";
+import { Panel } from "@/components/app/stat";
 import { EmptyState } from "@/components/app/empty-state";
 import { Pill } from "@/components/app/status-badge";
 import { BarChart } from "@/components/app/charts";
@@ -96,12 +97,12 @@ export async function TeacherDashboard({ viewer }: { viewer: Viewer & { institut
   return (
     <>
       <PageHeader title={greeting(viewer.user.name)} description={`${pluralize(classes.length, "class", "classes")} · ${pluralize(totalStudents, "student")}`} />
-      <StatGrid className="mb-6">
-        <Stat label="To review" value={toReview} href="/review" tone={toReview > 0 ? "warning" : "default"} />
-        <Stat label="Missing submissions, 30 days" value={missingByWork.reduce((s, w) => s + w.missing, 0)} />
-        <Stat label="Attendance, 30 days" value={percent(attTotal ? (attPresent / attTotal) * 100 : null)} />
-        <Stat label="Open support alerts" value={alerts.length} tone={alerts.length ? "warning" : "default"} />
-      </StatGrid>
+      <HeroStatGrid className="mb-6">
+        <HeroStat tone="blue" art="review" label="To review" value={toReview} description={toReview ? "Turned-in work is waiting for your feedback" : "You're all caught up on grading"} href="/review" cta="Review now" />
+        <HeroStat tone="yellow" art="missing" label="Missing work" value={missingByWork.reduce((s, w) => s + w.missing, 0)} description="Submissions not turned in over the last 30 days" />
+        <HeroStat tone="sky" art="attendance" label="Attendance" value={percent(attTotal ? (attPresent / attTotal) * 100 : null)} description="Present or excused across your classes, 30 days" />
+        <HeroStat tone="mint" art="alerts" label="Support alerts" value={alerts.length} description="Students who may need a check-in" />
+      </HeroStatGrid>
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="grid content-start gap-4 lg:col-span-2">
           <Panel title="Recently turned in" action={<Link href="/review" className="text-sm text-primary hover:underline">Review all</Link>}>
